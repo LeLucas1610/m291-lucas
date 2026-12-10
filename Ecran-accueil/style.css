@@ -47,6 +47,13 @@
   --ombre-carte: 6px 6px 0 var(--color-ombre);
   --largeur-max: 75rem;
   --hauteur-barre-filtres: 11rem;
+
+  /* Mouvement (s13) : 2 courbes, 3 durées, réutilisées partout */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);      /* démarre vite, se pose en douceur */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);  /* pour ce qui bouge déjà à l'écran */
+  --duree-appui: 160ms;
+  --duree-survol: 200ms;
+  --duree-entree: 260ms;
 }
 
 /* ---------- 2. Base ---------- */
@@ -276,13 +283,26 @@ fieldset {
   flex-direction: column;
   background-color: var(--color-surface);
   border: var(--bordure) solid var(--color-ligne);
-  transition: translate 0.12s steps(2), box-shadow 0.12s steps(2);
+  box-shadow: 0 0 0 var(--color-ombre);
+  transition:
+    translate var(--duree-survol) var(--ease-out),
+    box-shadow var(--duree-survol) var(--ease-out),
+    border-color var(--duree-survol) var(--ease-out);
 }
 
-.carte:hover,
+/* Survol seulement avec une vraie souris : sur mobile, pas d'état « collé » après un toucher */
+@media (hover: hover) and (pointer: fine) {
+  .carte:hover {
+    translate: -4px -4px;
+    box-shadow: var(--ombre-carte);
+    border-color: var(--color-accent); /* contour jaune : « tu es sur cette carte » */
+  }
+}
+
 .carte:focus-within {
   translate: -4px -4px;
   box-shadow: var(--ombre-carte);
+  border-color: var(--color-accent);
 }
 
 /* Jaquette provisoire : bande claire, motif pixel, bande sombre */
@@ -382,32 +402,21 @@ img.jaquette {
   line-height: 1.15;
 }
 
-/* curseur ▶ façon écran de sélection, au survol ou au focus */
-.carte__titre::before {
-  content: "";
-  display: none;
-  flex-shrink: 0;
-  width: 0.7em;
-  height: 0.8em;
-  background-color: var(--color-accent);
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-
-.carte:hover .carte__titre::before,
-.carte:focus-within .carte__titre::before {
-  display: block;
-}
-
 .carte__lien {
   color: inherit;
   text-decoration: none;
 }
 
-/* toute la carte devient cliquable */
+/* toute la carte devient cliquable (le lien du titre s'étend sur la carte) */
+.carte {
+  cursor: pointer;
+}
+
 .carte__lien::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 1; /* au-dessus de la jaquette et du badge */
 }
 
 .carte__lien:focus-visible {
@@ -428,17 +437,6 @@ img.jaquette {
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-}
-
-.carte__voir {
-  visibility: hidden;
-  font-weight: 700;
-  color: var(--color-accent);
-}
-
-.carte:hover .carte__voir,
-.carte:focus-within .carte__voir {
-  visibility: visible;
 }
 
 /* ---------- 7. Badges de statut ---------- */
@@ -807,9 +805,163 @@ img.jaquette {
   }
 }
 
-/* Accessibilité : pas de mouvement si l'utilisateur l'a désactivé */
+/* =========================================================
+   10. Micro-interactions (s13 · e3-5)
+   Principes : courtes (< 300 ms), ease-out, on n'anime que
+   transform / translate / opacity (fluide, calculé par la carte graphique),
+   jamais « transition: all ».
+   ========================================================= */
+
+/* MI 1 — Survol : « je suis cliquable »
+   (cartes : section 6). Boutons et filtres : la couleur glisse, l'appui s'enfonce */
+.entete__ajouter,
+.plateforme,
+.panneau__bouton,
+.filtres__effacer,
+.bouton-secondaire,
+.ajout__bouton,
+.ajout__fermer {
+  transition:
+    background-color var(--duree-survol) var(--ease-out),
+    border-color var(--duree-survol) var(--ease-out),
+    color var(--duree-survol) var(--ease-out),
+    scale var(--duree-appui) var(--ease-out),
+    translate var(--duree-appui) var(--ease-out),
+    box-shadow var(--duree-appui) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plateforme:hover,
+  .panneau__bouton:hover,
+  .bouton-secondaire:hover,
+  .ajout__fermer:hover {
+    border-color: var(--color-accent);
+  }
+
+  .entete__ajouter:hover,
+  .ajout__bouton:hover {
+    background-color: var(--color-text);
+  }
+}
+
+/* MI 2 — Feedback clic : « c'est pris en compte »
+   scale(0.97) : assez pour le sentir, pas assez pour le voir comme une animation */
+.plateforme:active,
+.panneau__bouton:active,
+.bouton-secondaire:active,
+.ajout__bouton:active,
+.ajout__fermer:active {
+  scale: 0.97;
+}
+
+/* le bouton jaune s'enfonce sur son ombre pixel */
+.entete__ajouter:active {
+  translate: 2px 2px;
+  box-shadow: 2px 2px 0 var(--color-ombre);
+}
+
+/* Messages (confirmation, erreurs) : arrivent au lieu de claquer */
+@keyframes apparition {
+  from { opacity: 0; translate: 0 8px; }
+  to   { opacity: 1; translate: 0 0; }
+}
+
+.ajout__confirmation:not([hidden]),
+.ajout__erreurs:not([hidden]) {
+  animation: apparition var(--duree-entree) var(--ease-out);
+}
+
+/* Panneaux Statut / Durée / Genre / Tri : le contenu glisse à l'ouverture */
+.panneau[open] .panneau__contenu {
+  animation: apparition var(--duree-survol) var(--ease-out);
+}
+
+/* MI 3 — Fondu des cartes : la liste n'apparaît pas en claquant.
+   Léger décalage entre les cartes (--i posé par app.js, plafonné à 8) */
+@keyframes carte-entree {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+
+.carte {
+  animation: carte-entree var(--duree-entree) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+/* Filtrer est une action fréquente : fondu court, sans décalage ni glissé */
+@keyframes fondu {
+  from { opacity: 0; }
+}
+
+.cartes--filtrage .carte {
+  animation: fondu 160ms var(--ease-out) both;
+  animation-delay: 0ms;
+}
+
+/* Fenêtre « Ajouter un jeu » : entrée ET sortie animées (@starting-style) */
+.fenetre {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--duree-entree) var(--ease-out),
+    scale var(--duree-entree) var(--ease-out),
+    overlay var(--duree-entree) allow-discrete,
+    display var(--duree-entree) allow-discrete;
+}
+
+.fenetre:not([open]) {
+  opacity: 0;
+  scale: 0.96;
+}
+
+@starting-style {
+  .fenetre[open] {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+.fenetre::backdrop {
+  transition:
+    background-color var(--duree-entree) var(--ease-out),
+    overlay var(--duree-entree) allow-discrete,
+    display var(--duree-entree) allow-discrete;
+}
+
+.fenetre:not([open])::backdrop {
+  background-color: rgb(7 11 22 / 0);
+}
+
+@starting-style {
+  .fenetre[open]::backdrop {
+    background-color: rgb(7 11 22 / 0);
+  }
+}
+
+/* Bonus — Skeleton : « ça charge, ce n'est pas cassé » */
+@keyframes pulsation {
+  from { opacity: 0.5; }
+  to   { opacity: 1; }
+}
+
+.squelette {
+  aspect-ratio: 4 / 5;
+  background:
+    linear-gradient(var(--color-ligne) 0 0) var(--space-4) 62% / 60% 1.25rem no-repeat,
+    linear-gradient(var(--color-ligne) 0 0) var(--space-4) 76% / 40% 0.875rem no-repeat,
+    linear-gradient(var(--color-ligne) 0 45%, var(--color-surface) 45%);
+  border: var(--bordure) solid var(--color-ligne);
+  animation: pulsation 0.9s ease-in-out alternate infinite;
+}
+
+/* Accessibilité (WCAG) : si la personne a demandé moins de mouvement
+   dans son système, on coupe toutes les animations et transitions */
 @media (prefers-reduced-motion: reduce) {
-  .carte {
-    transition: none;
+  *,
+  *::before,
+  *::after,
+  .fenetre::backdrop {
+    transition: none !important;
+    animation: none !important;
   }
 }

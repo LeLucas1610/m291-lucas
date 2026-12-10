@@ -52,7 +52,7 @@ function afficherJeux(liste) {
     const statutAffiche = item.statut.charAt(0).toUpperCase() + item.statut.slice(1);
 
     return `
-      <article class="carte">
+      <article class="carte" style="--i: ${Math.min(index, 8)}">
         <div class="jaquette jaquette--${couleur} ${motif}" role="img" aria-label="Jaquette de ${titre}">
           <span class="jaquette__plateforme">${echapper(item.plateforme)}</span>
           <span class="jaquette__titre">${titre}</span>
@@ -62,7 +62,6 @@ function afficherJeux(liste) {
           <p class="carte__meta">${echapper(item.plateforme)} · ${echapper(item.genre)} · ${item.dureeEstimee} h</p>
           <div class="carte__pied">
             <span class="badge badge--${classesStatut[item.statut]}">${statutAffiche}</span>
-            <span class="carte__voir" aria-hidden="true">Voir →</span>
           </div>
         </div>
       </article>
@@ -71,7 +70,11 @@ function afficherJeux(liste) {
 }
 
 // ---------- 1. Chargement (s11) ----------
-conteneur.innerHTML = "<p class='etat-chargement'>Chargement des données en cours...</p>";
+// Skeleton (s13) : 6 cartes grises qui pulsent pendant le chargement.
+// Le texte caché reste là pour les lecteurs d'écran.
+conteneur.setAttribute("aria-busy", "true");
+conteneur.innerHTML = "<p class='sr-only'>Chargement des jeux…</p>" +
+  "<div class='squelette' aria-hidden='true'></div>".repeat(6);
 
 fetch("../data.json")
   .then(function (reponse) {
@@ -81,14 +84,21 @@ fetch("../data.json")
     return reponse.json();
   })
   .then(function (donnees) {
+    conteneur.removeAttribute("aria-busy");
     if (donnees.length === 0) {
       conteneur.innerHTML = "<p class='etat-vide'>Aucun jeu enregistré pour le moment.</p>";
       return;
     }
     tousLesJeux = donnees;
     rafraichir();
+    // Une fois l'entrée du premier affichage finie (≈ 0,6 s),
+    // les filtrages suivants utilisent un fondu court (CSS .cartes--filtrage)
+    setTimeout(function () {
+      conteneur.classList.add("cartes--filtrage");
+    }, 600);
   })
   .catch(function (erreur) {
+    conteneur.removeAttribute("aria-busy");
     console.error("Détail technique :", erreur);
     conteneur.innerHTML = "<p class='etat-erreur'>Impossible de charger les données. Veuillez réessayer ultérieurement.</p>";
   });

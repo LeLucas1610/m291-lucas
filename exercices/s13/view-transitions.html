@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>s13-av2 — View Transitions · PICKR</title>
+  <style>
+    :root {
+      --color-bg: #0D1528;
+      --color-surface: #142038;
+      --color-text: #F3EFE4;
+      --color-text-muted: #AAB4C8;
+      --color-accent: #FFD23F;
+      --color-contour: #6A7DA3;
+      --color-ligne: #26375A;
+    }
+    * { box-sizing: border-box; margin: 0; }
+    body {
+      padding: 2rem 1rem;
+      font: 1rem/1.5 Arial, sans-serif;
+      color: var(--color-text);
+      background: var(--color-bg);
+    }
+    h1 { margin-bottom: 0.5rem; font-size: 1.5rem; }
+    .aide { margin-bottom: 1rem; color: var(--color-text-muted); }
+    .commandes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .commandes button {
+      min-height: 2.75rem;
+      padding: 0 1rem;
+      font: inherit;
+      color: var(--color-text);
+      background: var(--color-surface);
+      border: 2px solid var(--color-contour);
+      cursor: pointer;
+    }
+    .commandes button[aria-pressed="true"] {
+      color: var(--color-bg);
+      background: var(--color-text);
+      border-color: var(--color-text);
+      font-weight: 700;
+    }
+    .commandes button:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+    .grille {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+      gap: 1rem;
+      padding: 0;
+      list-style: none;
+    }
+    .carte {
+      padding: 1rem;
+      background: var(--color-surface);
+      border: 2px solid var(--color-ligne);
+    }
+    .carte strong { display: block; font-size: 1.1rem; }
+    .carte span { color: var(--color-text-muted); font-size: 0.875rem; }
+
+    /* Durée des transitions de vue (par défaut le navigateur fait 0,25 s) */
+    ::view-transition-group(*) {
+      animation-duration: 0.35s;
+      animation-timing-function: ease;
+    }
+    /* Une carte qui disparaît : fondu ; une carte qui arrive : fondu + petit glissé */
+    ::view-transition-old(*) { animation-name: sortie; }
+    ::view-transition-new(*) { animation-name: entree; }
+    @keyframes sortie { to { opacity: 0; } }
+    @keyframes entree { from { opacity: 0; transform: translateY(8px); } }
+
+    /* Moins de mouvement demandé : on coupe tout */
+    @media (prefers-reduced-motion: reduce) {
+      ::view-transition-group(*),
+      ::view-transition-old(*),
+      ::view-transition-new(*) {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Trier et filtrer, en douceur</h1>
+  <p class="aide">Chaque carte glisse vers sa nouvelle place au lieu de sauter. Navigateur sans support : le changement se fait sans animation.</p>
+
+  <div class="commandes" role="group" aria-label="Tri">
+    <button type="button" data-tri="recents" aria-pressed="true">Plus récents</button>
+    <button type="button" data-tri="courts" aria-pressed="false">Plus courts d'abord</button>
+    <button type="button" data-tri="longs" aria-pressed="false">Plus longs d'abord</button>
+  </div>
+  <div class="commandes" role="group" aria-label="Plateforme">
+    <button type="button" data-plateforme="tous" aria-pressed="true">Tous</button>
+    <button type="button" data-plateforme="Switch" aria-pressed="false">Switch</button>
+    <button type="button" data-plateforme="PS5" aria-pressed="false">PS5</button>
+    <button type="button" data-plateforme="PC" aria-pressed="false">PC</button>
+  </div>
+
+  <ul class="grille" id="grille"></ul>
+
+  <script>
+    const grille = document.getElementById("grille");
+    let jeux = [];
+    const etat = { tri: "recents", plateforme: "tous" };
+
+    function dateEnNombre(date) {
+      const m = date.split("-"); // "28-11-2025"
+      return Number(m[2] + m[1] + m[0]);
+    }
+
+    // Redessine la grille selon l'état (filtre puis tri d'une copie)
+    function dessiner() {
+      let liste = jeux.filter(function (jeu) {
+        return etat.plateforme === "tous" || jeu.plateforme === etat.plateforme;
+      });
+      liste = liste.slice().sort(function (a, b) {
+        if (etat.tri === "courts") return a.dureeEstimee - b.dureeEstimee;
+        if (etat.tri === "longs") return b.dureeEstimee - a.dureeEstimee;
+        return dateEnNombre(b.dateAjout) - dateEnNombre(a.dateAjout);
+      });
+
+      grille.innerHTML = "";
+      liste.slice(0, 12).forEach(function (jeu) {
+        const carte = document.createElement("li");
+        carte.className = "carte";
+        // Un nom unique par carte : le navigateur sait que c'est « la même » avant/après
+        carte.style.viewTransitionName = "jeu-" + jeu.id;
+        const titre = document.createElement("strong");
+        titre.textContent = jeu.titre;
+        const meta = document.createElement("span");
+        meta.textContent = jeu.plateforme + " · " + jeu.dureeEstimee + " h";
+        carte.append(titre, meta);
+        grille.appendChild(carte);
+      });
+    }
+
+    // Le cœur de l'exercice : on enveloppe le re-rendu dans startViewTransition
+    function dessinerAvecTransition() {
+      // Repli gracieux : navigateur sans l'API → on redessine directement
+      if (!document.startViewTransition) {
+        dessiner();
+        return;
+      }
+      document.startViewTransition(function () {
+        dessiner();
+      });
+    }
+
+    document.querySelectorAll(".commandes button").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        const groupe = bouton.parentElement;
+        groupe.querySelectorAll("button").forEach(function (b) {
+          b.setAttribute("aria-pressed", b === bouton ? "true" : "false");
+        });
+        if (bouton.dataset.tri) etat.tri = bouton.dataset.tri;
+        if (bouton.dataset.plateforme) etat.plateforme = bouton.dataset.plateforme;
+        dessinerAvecTransition();
+      });
+    });
+
+    fetch("../../data.json")
+      .then(function (reponse) { return reponse.json(); })
+      .then(function (donnees) {
+        jeux = donnees;
+        dessiner();
+      });
+  </script>
+</body>
+</html>
