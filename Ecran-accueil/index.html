@@ -19,7 +19,10 @@
 
   <header class="entete">
     <h1 class="logo">PICKR</h1>
-    <p class="entete__compteur">50 jeux · toutes plateformes</p>
+    <!-- Ouvre la fenêtre « Ajouter un jeu » -->
+    <button type="button" class="entete__ajouter" id="ouvrir-ajout" aria-haspopup="dialog">
+      <span aria-hidden="true">+</span> Ajouter un jeu
+    </button>
 
     <form class="recherche" role="search" action="#">
       <label for="recherche" class="sr-only">Rechercher un jeu par titre</label>
@@ -31,21 +34,25 @@
 
     <!-- FILTRES : barre fixe en bas sur mobile, barre latérale dès 700px -->
     <form class="filtres" aria-labelledby="titre-filtres" action="#">
-      <h2 id="titre-filtres" class="filtres__titre">Filtres</h2>
+      <div class="filtres__haut">
+        <h2 id="titre-filtres" class="filtres__titre">Filtres</h2>
+        <!-- type="reset" remet tous les filtres à zéro ; en haut pour être visible sans scroller -->
+        <button type="reset" class="filtres__effacer filtres__desktop">Effacer</button>
+      </div>
 
       <fieldset class="plateformes">
-        <legend class="filtres__groupe sr-only-mobile">Plateforme</legend>
+        <legend class="filtres__groupe sr-only-mobile">Plateformes</legend>
 
-        <input type="radio" name="plateforme" id="pf-tous" value="tous" class="sr-only" checked>
+        <input type="checkbox" name="plateforme" id="pf-tous" value="tous" class="sr-only" checked>
         <label for="pf-tous" class="plateforme">Tous</label>
 
-        <input type="radio" name="plateforme" id="pf-switch" value="switch" class="sr-only">
+        <input type="checkbox" name="plateforme" id="pf-switch" value="switch" class="sr-only">
         <label for="pf-switch" class="plateforme">Switch</label>
 
-        <input type="radio" name="plateforme" id="pf-ps5" value="ps5" class="sr-only">
+        <input type="checkbox" name="plateforme" id="pf-ps5" value="ps5" class="sr-only">
         <label for="pf-ps5" class="plateforme">PS5</label>
 
-        <input type="radio" name="plateforme" id="pf-pc" value="pc" class="sr-only">
+        <input type="checkbox" name="plateforme" id="pf-pc" value="pc" class="sr-only">
         <label for="pf-pc" class="plateforme">PC</label>
       </fieldset>
 
@@ -109,58 +116,66 @@
         </fieldset>
       </details>
 
-      <!-- type="reset" remet tous les filtres à zéro sans JS -->
-      <button type="reset" class="filtres__effacer filtres__desktop">Effacer les filtres</button>
     </form>
 
     <!-- LISTE DES JEUX -->
     <section class="bibliotheque" aria-labelledby="titre-liste">
       <div class="bibliotheque__entete sr-only-mobile">
         <h2 id="titre-liste" class="bibliotheque__titre">50 jeux</h2>
-        <p class="bibliotheque__tri">Trié par : plus récents</p>
+        <p class="bibliotheque__tri" id="texte-tri">Trié par : plus récents</p>
       </div>
+
+      <!-- Confirmation après un ajout -->
+      <p id="confirmation" class="ajout__confirmation" role="status" hidden></p>
 
       <section id="liste-cartes" class="cartes-grille cartes">
         <!-- Les cartes seront injectées ici par app.js -->
       </section>
-
-      <!-- AJOUTER UN JEU : formulaire validé en JS (e3-4) -->
-      <form id="form-ajout" class="ajout" novalidate>
-        <h2 class="ajout__titre">Ajouter un jeu</h2>
-
-        <!-- Zone d'erreurs : toujours au même endroit, lue par les lecteurs d'écran -->
-        <div id="erreurs" class="ajout__erreurs" role="alert" hidden></div>
-
-        <label for="champ-titre">Titre</label>
-        <input id="champ-titre" name="titre" type="text" autocomplete="off">
-
-        <label for="champ-plateforme">Plateforme</label>
-        <select id="champ-plateforme" name="plateforme">
-          <option value="">— Choisir —</option>
-          <option value="Switch">Switch</option>
-          <option value="PS5">PS5</option>
-          <option value="PC">PC</option>
-        </select>
-
-        <label for="champ-genre">Genre</label>
-        <select id="champ-genre" name="genre">
-          <option value="">— Choisir —</option>
-          <option value="Action">Action</option>
-          <option value="Aventure">Aventure</option>
-          <option value="Gestion">Gestion</option>
-          <option value="Puzzle">Puzzle</option>
-          <option value="RPG">RPG</option>
-        </select>
-
-        <label for="champ-duree">Durée estimée (heures)</label>
-        <input id="champ-duree" name="duree" type="number" inputmode="numeric" min="1" max="500">
-
-        <button type="submit" class="ajout__bouton">Ajouter à ma bibliothèque</button>
-        <p id="confirmation" class="ajout__confirmation" role="status" hidden></p>
-      </form>
     </section>
   </main>
 
+  <!-- AJOUTER UN JEU : fenêtre native <dialog>, formulaire validé en JS (e3-4) -->
+  <dialog id="fenetre-ajout" class="fenetre" aria-labelledby="titre-ajout">
+    <form id="form-ajout" class="ajout" novalidate>
+      <div class="ajout__haut">
+        <h2 class="ajout__titre" id="titre-ajout">Ajouter un jeu</h2>
+        <button type="button" class="ajout__fermer" id="fermer-ajout" aria-label="Fermer">✕</button>
+      </div>
+
+      <!-- Zone d'erreurs : toujours au même endroit, lue par les lecteurs d'écran -->
+      <div id="erreurs" class="ajout__erreurs" role="alert" hidden></div>
+
+      <label for="champ-titre">Titre</label>
+      <input id="champ-titre" name="titre" type="text" autocomplete="off">
+
+      <label for="champ-plateforme">Plateforme</label>
+      <select id="champ-plateforme" name="plateforme">
+        <option value="">— Choisir —</option>
+        <option value="Switch">Switch</option>
+        <option value="PS5">PS5</option>
+        <option value="PC">PC</option>
+      </select>
+
+      <label for="champ-genre">Genre</label>
+      <select id="champ-genre" name="genre">
+        <option value="">— Choisir —</option>
+        <option value="Action">Action</option>
+        <option value="Aventure">Aventure</option>
+        <option value="Gestion">Gestion</option>
+        <option value="Puzzle">Puzzle</option>
+        <option value="RPG">RPG</option>
+      </select>
+
+      <label for="champ-duree">Durée estimée (heures)</label>
+      <input id="champ-duree" name="duree" type="number" inputmode="numeric" min="1" max="500">
+
+      <button type="submit" class="ajout__bouton">Ajouter à ma bibliothèque</button>
+    </form>
+  </dialog>
+
+  <!-- s12-av1 (debounce) et s12-av2 (filtres croisés), chargés avant app.js -->
+  <script src="../exercices/s12/debounce.js"></script>
+  <script src="../exercices/s12/filtres-croises.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

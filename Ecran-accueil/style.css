@@ -74,10 +74,11 @@ fieldset {
 /* ---------- 3. En-tête ---------- */
 .entete {
   display: grid;
+  grid-template-columns: 1fr auto;
   grid-template-areas:
-    "logo"
-    "compteur"
-    "recherche";
+    "logo ajouter"
+    "recherche recherche";
+  align-items: center;
   padding: var(--space-4) var(--space-3) var(--space-3);
 }
 
@@ -89,10 +90,23 @@ fieldset {
   line-height: 1;
 }
 
-.entete__compteur {
-  grid-area: compteur;
-  margin-top: var(--space-2);
-  color: var(--color-text-muted);
+/* Bouton « + Ajouter un jeu » : toujours visible en haut */
+.entete__ajouter {
+  grid-area: ajouter;
+  min-height: var(--cible-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-weight: 800;
+  color: var(--color-bg);
+  background-color: var(--color-accent);
+  border: 0;
+  box-shadow: 4px 4px 0 var(--color-ombre);
+  cursor: pointer;
+}
+
+.entete__ajouter:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 3px;
 }
 
 .recherche {
@@ -140,8 +154,11 @@ fieldset {
   border-top: var(--bordure) solid var(--color-ligne);
 }
 
-.filtres__titre {
+.filtres__haut {
   grid-column: 1 / -1;
+}
+
+.filtres__titre {
   font-size: var(--fs-petit);
   font-weight: 700;
   color: var(--color-text-muted);
@@ -488,19 +505,61 @@ img.jaquette {
   cursor: pointer;
 }
 
+/* Filtre actif : fond blanc cassé, comme dans le wireframe 02 */
+.panneau--actif .panneau__bouton {
+  color: var(--color-bg);
+  background-color: var(--color-text);
+  border-color: var(--color-text);
+  font-weight: 700;
+}
+
 /* ---------- Formulaire « Ajouter un jeu » ---------- */
 .ajout {
   display: grid;
   gap: var(--space-2);
-  max-width: 32rem;
-  margin-top: var(--space-5);
   padding: var(--space-4);
+}
+
+/* Fenêtre native <dialog> */
+.fenetre {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  color: var(--color-text);
   background-color: var(--color-surface);
-  border: var(--bordure) solid var(--color-ligne);
+  border: var(--bordure) solid var(--color-contour);
+  box-shadow: var(--ombre-carte);
+}
+
+.fenetre::backdrop {
+  background-color: rgb(7 11 22 / 0.8);
+}
+
+.ajout__haut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ajout__fermer {
+  width: var(--cible-min);
+  height: var(--cible-min);
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--color-text);
+  background: none;
+  border: var(--bordure) solid var(--color-contour);
+  cursor: pointer;
+}
+
+.ajout__fermer:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .ajout__titre {
-  margin-bottom: var(--space-2);
   font-size: var(--fs-titre-carte);
   font-weight: 800;
   font-stretch: var(--largeur-titre);
@@ -553,6 +612,8 @@ img.jaquette {
 }
 
 .ajout__confirmation {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-4);
   padding: var(--space-3);
   color: var(--badge-en-cours);
   border: var(--bordure) solid currentColor;
@@ -599,16 +660,19 @@ img.jaquette {
 
   /* En-tête sur une ligne */
   .entete {
-    grid-template-areas: "logo recherche compteur";
-    grid-template-columns: auto minmax(0, 42rem) auto;
-    justify-content: space-between;
+    /* 2 colonnes égales autour de la recherche = recherche centrée */
+    grid-template-areas: "logo recherche ajouter";
+    grid-template-columns: 1fr minmax(0, 42rem) 1fr;
     align-items: center;
     column-gap: var(--space-5);
     padding: var(--space-4) var(--space-5);
     border-bottom: var(--bordure) solid var(--color-ligne);
   }
 
-  .entete__compteur,
+  .entete__ajouter {
+    justify-self: end;
+  }
+
   .recherche {
     margin-top: 0;
   }
@@ -643,14 +707,31 @@ img.jaquette {
     color: var(--color-text);
   }
 
+  .filtres__haut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  /* Titres de groupe (Plateforme, Affiner, Trier par) : mêmes espacements partout.
+     La colonne a un gap de 16 px : on ajoute 16 px au-dessus (= 32 px)
+     et on retire 8 px en dessous (= 8 px entre le titre et ses boutons) */
   .filtres__groupe {
-    margin: var(--space-3) 0 var(--space-2);
+    margin: var(--space-3) 0 calc(var(--space-2) - var(--space-3));
     font-weight: 700;
     color: var(--color-text-muted);
   }
 
   .plateformes {
     grid-template-columns: 1fr;
+    margin-top: var(--space-3); /* même 32 px au-dessus que les autres groupes */
+  }
+
+  /* la légende est dans le fieldset : pas de gap de colonne à compenser */
+  .plateformes .filtres__groupe {
+    margin: 0 0 var(--space-2);
+    padding: 0;
   }
 
   .plateforme {
@@ -664,11 +745,12 @@ img.jaquette {
     width: 1.25rem;
     height: 1.25rem;
     border: var(--bordure) solid currentColor;
-    border-radius: 50%;
   }
 
+  /* case carrée = choix multiple ; cochée = carré plein au centre */
   .plateformes input:checked + .plateforme::before {
-    background: radial-gradient(currentColor 0 40%, transparent 45%);
+    background-color: currentColor;
+    box-shadow: inset 0 0 0 3px var(--color-text);
   }
 
   .panneau__bouton {
@@ -683,9 +765,7 @@ img.jaquette {
   }
 
   .filtres__effacer {
-    align-self: flex-start;
     min-height: var(--cible-min);
-    margin-top: var(--space-4);
     padding: 0;
     font: inherit;
     color: var(--color-accent);
@@ -704,15 +784,17 @@ img.jaquette {
   /* Liste */
   .bibliotheque__entete {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    min-height: var(--cible-min); /* même hauteur que la ligne « Filtres / Effacer » */
     justify-content: space-between;
     margin-bottom: var(--space-4);
   }
 
+  /* Nombre de résultats : petit et discret, comme « Trié par » */
   .bibliotheque__titre {
-    font-size: var(--fs-titre-section);
-    font-weight: 800;
-    font-stretch: var(--largeur-titre);
+    font-size: var(--fs-base);
+    font-weight: 700;
+    color: var(--color-text-muted);
   }
 
   .bibliotheque__tri {

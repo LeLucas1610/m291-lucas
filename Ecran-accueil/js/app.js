@@ -33,13 +33,13 @@ function afficherJeux(liste) {
   if (liste.length === 0) {
     conteneur.innerHTML = `
       <div class="etat-vide">
-        <p>Aucun jeu ne correspond à ta recherche.</p>
-        <button type="button" class="bouton-secondaire" id="effacer-recherche">Effacer la recherche</button>
+        <p>Aucun jeu ne correspond à ta recherche et à tes filtres.</p>
+        <button type="button" class="bouton-secondaire" id="tout-effacer">Effacer la recherche et les filtres</button>
       </div>
     `;
-    document.getElementById("effacer-recherche").addEventListener("click", function () {
+    document.getElementById("tout-effacer").addEventListener("click", function () {
       champRecherche.value = "";
-      afficherJeux(tousLesJeux);
+      formFiltres.reset(); // déclenche l'événement "reset" plus bas
       champRecherche.focus();
     });
     return;
@@ -86,38 +86,115 @@ fetch("../data.json")
       return;
     }
     tousLesJeux = donnees;
-    afficherJeux(tousLesJeux);
+    rafraichir();
   })
   .catch(function (erreur) {
     console.error("Détail technique :", erreur);
     conteneur.innerHTML = "<p class='etat-erreur'>Impossible de charger les données. Veuillez réessayer ultérieurement.</p>";
   });
 
-// ---------- 2. Recherche en direct (événement input) ----------
+// ---------- 2. Recherche + filtres croisés (input, change, reset) ----------
 const champRecherche = document.getElementById("recherche");
 const formRecherche = document.querySelector(".recherche");
+const formFiltres = document.querySelector(".filtres");
+const texteTri = document.getElementById("texte-tri");
 
-// Retourne les jeux dont le titre contient le mot-clé ("" → tous)
-function filtrerParTitre() {
-  const motCle = champRecherche.value.toLowerCase().trim();
-  return tousLesJeux.filter(function (jeu) {
-    return jeu.titre.toLowerCase().includes(motCle);
+// Lit les cases cochées, met à jour l'objet criteres (filtres-croises.js) et redessine
+function rafraichir() {
+  const choix = new FormData(formFiltres);
+  criteres.texte = champRecherche.value.toLowerCase().trim();
+  // getAll : toutes les cases cochées (["switch", "ps5"]) ; "tous" = aucune restriction
+  criteres.plateformes = choix.getAll("plateforme").filter(function (valeur) {
+    return valeur !== "tous";
   });
+  criteres.statut = choix.get("statut");
+  criteres.duree = choix.get("duree");
+  criteres.genre = choix.get("genre");
+  criteres.tri = choix.get("tri");
+
+  afficherJeux(appliquerFiltres(tousLesJeux));
+  mettreAJourBoutons();
 }
 
-champRecherche.addEventListener("input", function () {
-  afficherJeux(filtrerParTitre());
+// Chaque bouton de panneau affiche la valeur choisie (« À jouer », « <10h »…)
+function mettreAJourBoutons() {
+  formFiltres.querySelectorAll(".panneau").forEach(function (panneau) {
+    const coche = panneau.querySelector("input:checked");
+    const libelle = coche.parentElement.textContent.trim();
+    const texteMobile = panneau.querySelector(".texte-mobile");
+    const texteDesktop = panneau.querySelector(".texte-desktop");
+    const estDefaut = coche.defaultChecked;
+
+    if (!texteMobile.dataset.origine) {
+      texteMobile.dataset.origine = texteMobile.textContent;
+      texteDesktop.dataset.origine = texteDesktop.textContent;
+    }
+    texteMobile.textContent = estDefaut ? texteMobile.dataset.origine : libelle;
+    texteDesktop.textContent = estDefaut ? texteDesktop.dataset.origine : libelle;
+    panneau.classList.toggle("panneau--actif", !estDefaut);
+  });
+
+  const triCoche = formFiltres.querySelector('input[name="tri"]:checked');
+  texteTri.textContent = "Trié par : " + triCoche.parentElement.textContent.trim().toLowerCase();
+}
+
+// s12-av1 : on attend 300 ms après la dernière lettre avant de filtrer
+champRecherche.addEventListener("input", debounce(rafraichir, 300));
+
+// Plateformes en cases à cocher : « Tous » et les autres s'excluent
+const caseTous = document.getElementById("pf-tous");
+const casesPlateformes = formFiltres.querySelectorAll('input[name="plateforme"]:not(#pf-tous)');
+
+formFiltres.querySelector(".plateformes").addEventListener("change", function (event) {
+  if (event.target === caseTous) {
+    // Cocher « Tous » décoche les autres
+    casesPlateformes.forEach(function (caseP) { caseP.checked = false; });
+    caseTous.checked = true;
+  } else {
+    // Cocher une plateforme décoche « Tous » ; si plus rien n'est coché, « Tous » revient
+    const auMoinsUne = Array.from(casesPlateformes).some(function (caseP) { return caseP.checked; });
+    caseTous.checked = !auMoinsUne;
+  }
 });
 
-// Entrée dans le champ ne doit pas recharger la page
+// Un clic sur un filtre = mise à jour immédiate
+formFiltres.addEventListener("change", rafraichir);
+
+// Le bouton « Effacer les filtres » (type="reset") : on attend que le navigateur
+// ait remis les cases à zéro, puis on redessine
+formFiltres.addEventListener("reset", function () {
+  setTimeout(rafraichir, 0);
+});
+
+// Entrée dans un des deux formulaires ne doit pas recharger la page
 formRecherche.addEventListener("submit", function (event) {
+  event.preventDefault();
+});
+formFiltres.addEventListener("submit", function (event) {
   event.preventDefault();
 });
 
 // ---------- 3. Formulaire « Ajouter un jeu » (événement submit) ----------
+const fenetre = document.getElementById("fenetre-ajout");
+const boutonOuvrir = document.getElementById("ouvrir-ajout");
 const formulaire = document.getElementById("form-ajout");
 const zoneErreurs = document.getElementById("erreurs");
 const zoneConfirmation = document.getElementById("confirmation");
+
+// Ouvrir / fermer la fenêtre (Échap la ferme aussi, géré par le navigateur)
+boutonOuvrir.addEventListener("click", function () {
+  zoneErreurs.hidden = true;
+  fenetre.showModal();
+});
+document.getElementById("fermer-ajout").addEventListener("click", function () {
+  fenetre.close();
+});
+// Clic sur le fond sombre autour de la fenêtre = fermer
+fenetre.addEventListener("click", function (event) {
+  if (event.target === fenetre) {
+    fenetre.close();
+  }
+});
 
 formulaire.addEventListener("submit", function (event) {
   event.preventDefault(); // pas de rechargement
@@ -169,11 +246,14 @@ formulaire.addEventListener("submit", function (event) {
   };
   tousLesJeux.unshift(nouveauJeu);
 
+  // On vide recherche et filtres pour que le nouveau jeu soit bien visible
   champRecherche.value = "";
-  afficherJeux(tousLesJeux);
+  formFiltres.reset();
 
   formulaire.reset();
   zoneErreurs.hidden = true;
+  fenetre.close();
+  boutonOuvrir.focus();
   zoneConfirmation.textContent = "« " + titre + " » a été ajouté en tête de ta bibliothèque.";
   zoneConfirmation.hidden = false;
 });
