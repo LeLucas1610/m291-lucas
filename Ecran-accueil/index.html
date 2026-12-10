@@ -123,6 +123,41 @@
       <section id="liste-cartes" class="cartes-grille cartes">
         <!-- Les cartes seront injectées ici par app.js -->
       </section>
+
+      <!-- AJOUTER UN JEU : formulaire validé en JS (e3-4) -->
+      <form id="form-ajout" class="ajout" novalidate>
+        <h2 class="ajout__titre">Ajouter un jeu</h2>
+
+        <!-- Zone d'erreurs : toujours au même endroit, lue par les lecteurs d'écran -->
+        <div id="erreurs" class="ajout__erreurs" role="alert" hidden></div>
+
+        <label for="champ-titre">Titre</label>
+        <input id="champ-titre" name="titre" type="text" autocomplete="off">
+
+        <label for="champ-plateforme">Plateforme</label>
+        <select id="champ-plateforme" name="plateforme">
+          <option value="">— Choisir —</option>
+          <option value="Switch">Switch</option>
+          <option value="PS5">PS5</option>
+          <option value="PC">PC</option>
+        </select>
+
+        <label for="champ-genre">Genre</label>
+        <select id="champ-genre" name="genre">
+          <option value="">— Choisir —</option>
+          <option value="Action">Action</option>
+          <option value="Aventure">Aventure</option>
+          <option value="Gestion">Gestion</option>
+          <option value="Puzzle">Puzzle</option>
+          <option value="RPG">RPG</option>
+        </select>
+
+        <label for="champ-duree">Durée estimée (heures)</label>
+        <input id="champ-duree" name="duree" type="number" inputmode="numeric" min="1" max="500">
+
+        <button type="submit" class="ajout__bouton">Ajouter à ma bibliothèque</button>
+        <p id="confirmation" class="ajout__confirmation" role="status" hidden></p>
+      </form>
     </section>
   </main>
 

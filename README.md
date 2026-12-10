@@ -20,3 +20,6 @@ _Repo cloné et ouvert dans VS Code._
 Page profil : https://lelucas1610.github.io/m291-lucas/ 
 
 Dossier design : [`design/`](design/)
+## Limites connues
+
+- Les jeux ajoutés avec le formulaire « Ajouter un jeu » restent en mémoire : ils disparaissent au rechargement (pas de serveur). La validation est faite en JavaScript ; dans un vrai site, elle serait aussi refaite côté serveur.

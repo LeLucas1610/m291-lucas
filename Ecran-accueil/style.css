@@ -475,6 +475,89 @@ img.jaquette {
   border-color: currentColor;
 }
 
+/* Bouton secondaire (ex. « Effacer la recherche » dans l'état vide) */
+.bouton-secondaire {
+  min-height: var(--cible-min);
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  font: inherit;
+  font-weight: 700;
+  color: var(--color-text);
+  background-color: transparent;
+  border: var(--bordure) solid var(--color-contour);
+  cursor: pointer;
+}
+
+/* ---------- Formulaire « Ajouter un jeu » ---------- */
+.ajout {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 32rem;
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: var(--bordure) solid var(--color-ligne);
+}
+
+.ajout__titre {
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-titre-carte);
+  font-weight: 800;
+  font-stretch: var(--largeur-titre);
+}
+
+.ajout label {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
+.ajout input,
+.ajout select {
+  min-height: var(--cible-min);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  border: var(--bordure) solid var(--color-contour);
+  border-radius: 0;
+}
+
+.ajout__bouton {
+  min-height: var(--cible-min);
+  margin-top: var(--space-4);
+  font: inherit;
+  font-weight: 800;
+  color: var(--color-bg);
+  background-color: var(--color-accent);
+  border: 0;
+  cursor: pointer;
+}
+
+.ajout input:focus-visible,
+.ajout select:focus-visible,
+.ajout__bouton:focus-visible,
+.bouton-secondaire:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Erreur = mot « Erreur » + couleur + bordure (jamais la couleur seule) */
+.ajout__erreurs {
+  padding: var(--space-3);
+  color: var(--color-erreur);
+  border: var(--bordure) solid currentColor;
+}
+
+.ajout__erreurs ul {
+  padding-left: var(--space-4);
+}
+
+.ajout__confirmation {
+  padding: var(--space-3);
+  color: var(--badge-en-cours);
+  border: var(--bordure) solid currentColor;
+}
+
 /* ---------- 8. Utilitaires ---------- */
 .sr-only,
 .sr-only-mobile {
