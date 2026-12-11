@@ -269,9 +269,11 @@ fieldset {
 }
 
 /* ---------- 6. Liste et cartes ---------- */
+/* Jaquettes verticales : 2 par ligne sur mobile, comme une étagère de jeux */
 .cartes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr; /* toutes les lignes de cartes ont la même hauteur */
   gap: var(--space-3);
   padding: 0;
   list-style: none;
@@ -309,9 +311,10 @@ fieldset {
 .jaquette {
   position: relative;
   display: flex;
-  align-items: flex-end;
-  aspect-ratio: 16 / 9;
-  padding: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4; /* format boîte de jeu */
+  padding: var(--space-3);
   overflow: hidden;
   background: linear-gradient(var(--j-haut) 0 28%, var(--j-bas) 28%);
 }
@@ -325,19 +328,12 @@ fieldset {
   background-size: var(--motif-taille);
 }
 
-/* pour les vraies images .webp plus tard */
-img.jaquette {
-  display: block;
-  width: 100%;
-  height: auto;
-  padding: 0;
-  object-fit: cover;
-}
-
+/* en bas à gauche : ne cache jamais le titre en haut de la jaquette */
 .jaquette__plateforme {
   position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
+  z-index: 1;
+  bottom: 0.75rem;
+  left: 0.75rem;
   padding: var(--space-1) var(--space-2);
   font-size: var(--fs-petit);
   font-weight: 700;
@@ -347,25 +343,19 @@ img.jaquette {
 /* Icône pixel du genre (en attendant les vraies images) */
 .jaquette__icone {
   position: relative;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 4rem;
+  height: 4rem;
   fill: var(--color-text);
   filter: drop-shadow(3px 3px 0 var(--color-ombre));
 }
 
-/* Vraie jaquette (boîte verticale 3:4) : centrée dans la zone, comme posée sur une étagère.
-   Le fond coloré du jeu reste visible sur les côtés. */
+/* Vraie jaquette : remplit toute la zone 3:4 */
 .jaquette__image {
   position: absolute;
-  top: var(--space-2);
-  bottom: var(--space-2);
-  left: 50%;
-  height: calc(100% - 2 * var(--space-2));
-  width: auto;
-  aspect-ratio: 3 / 4;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  translate: -50% 0;
-  box-shadow: 4px 4px 0 var(--color-ombre);
 }
 
 /* avec une image, l'icône du genre n'est plus utile */
@@ -402,18 +392,16 @@ img.jaquette {
   flex-grow: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  padding: 0.75rem 0.75rem var(--space-3);
 }
 
+/* Titre en haut ; un titre long passe à la ligne au lieu de dépasser */
 .carte__titre {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--fs-titre-carte);
+  font-size: 0.9375rem;
   font-weight: 800;
   font-stretch: var(--largeur-titre);
-  line-height: 1.15;
+  line-height: 1.25;
+  overflow-wrap: break-word;
 }
 
 .carte__lien {
@@ -442,7 +430,12 @@ img.jaquette {
   outline-offset: 3px;
 }
 
+/* Infos + statut collés en bas de la carte : même niveau sur toutes les cartes,
+   quel que soit le nombre de lignes du titre */
 .carte__meta {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  font-size: var(--fs-petit);
   color: var(--color-text-muted);
 }
 
@@ -450,7 +443,7 @@ img.jaquette {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: auto;
+  margin-top: var(--space-2);
 }
 
 /* ---------- 7. Badges de statut ---------- */
@@ -815,8 +808,10 @@ img.jaquette {
   }
 
   .cartes {
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
     gap: var(--space-4);
   }
+
 }
 
 /* =========================================================

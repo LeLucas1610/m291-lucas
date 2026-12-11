@@ -241,7 +241,7 @@ function afficherJeux(liste) {
         </div>
         <div class="carte__corps">
           <h3 class="carte__titre"><a class="carte__lien" href="fiche.html?id=${encodeURIComponent(item.id)}">${titre}</a></h3>
-          <p class="carte__meta">${echapper(item.plateforme)} · ${echapper(item.genre)} · ${item.dureeEstimee} h</p>
+          <p class="carte__meta">${echapper(item.genre)} · ${item.dureeEstimee} h</p>
           <div class="carte__pied">
             <span class="badge badge--${classesStatut[item.statut]}">${statutAffiche}</span>
           </div>
