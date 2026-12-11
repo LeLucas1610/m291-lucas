@@ -94,10 +94,6 @@ function appliquerFiltres(liste) {
   return trierJeux(liste.filter(itemCorrespondAuxCriteres));
 }
 
-// Les vraies images de jaquettes (img/xxx.webp) n'existent pas encore.
-// Passe à true quand le dossier img/ est rempli : les images remplaceront les icônes.
-const IMAGES_PRETES = false;
-
 // Icônes pixel 12 × 12 par genre ("#" = pixel plein), dessinées en SVG
 const iconesGenre = {
   action: [
@@ -235,11 +231,12 @@ function afficherJeux(liste) {
     const statutAffiche = item.statut.charAt(0).toUpperCase() + item.statut.slice(1);
 
     return `
-      <article class="carte" style="--i: ${Math.min(index, 8)}">
+      <article class="carte${item.jaquette ? " carte--avec-image" : ""}" style="--i: ${Math.min(index, 8)}">
         <div class="jaquette jaquette--${couleur} ${motif}" role="img" aria-label="Jaquette de ${titre}">
-          ${IMAGES_PRETES && item.jaquette
-            ? `<img class="jaquette__image" src="../${encodeURI(item.jaquette)}" alt="" loading="lazy">`
-            : iconeGenre(item.genre)}
+          ${iconeGenre(item.genre)}
+          ${item.jaquette
+            ? `<img class="jaquette__image" src="../${encodeURI(item.jaquette)}" alt="" loading="lazy" width="300" height="400" onerror="this.closest('.carte').classList.remove('carte--avec-image'); this.remove()">`
+            : ""}
           <span class="jaquette__plateforme">${echapper(item.plateforme)}</span>
         </div>
         <div class="carte__corps">
