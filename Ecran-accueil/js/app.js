@@ -13,6 +13,188 @@ const classesStatut = {
   "abandonné": "abandonne"
 };
 
+// ---------- Anti-rebond (s12-av1) ----------
+// s12-av1 — Anti-rebond (debounce)
+// Attend que la personne arrête de taper pendant `attenteMs` avant de lancer `action`.
+// Chaque nouvelle frappe annule le minuteur précédent (clearTimeout) et en relance un (setTimeout).
+// 10 lettres tapées vite = 1 seul filtrage au lieu de 10.
+
+function debounce(action, attenteMs) {
+  let minuteur = null;
+
+  return function () {
+    const args = arguments;
+    clearTimeout(minuteur);
+    minuteur = setTimeout(function () {
+      action.apply(null, args);
+    }, attenteMs);
+  };
+}
+
+// ---------- Filtres croisés (s12-av2) ----------
+// s12-av2 — Moteur de filtres croisés multi-critères
+// Un seul objet d'état + une seule fonction de prédicat : un jeu reste affiché
+// seulement s'il passe TOUS les critères (opérateur &&).
+
+// État des filtres (valeurs = les value="" des boutons radio du HTML)
+const criteres = {
+  texte: "",
+  plateformes: [],      // plusieurs choix possibles ; vide = toutes
+  statut: "tous",
+  duree: "toutes",
+  genre: "tous",
+  tri: "recents"
+};
+
+// "à jouer" → "a-jouer" pour comparer avec les value="" du HTML
+function versSlug(texte) {
+  return texte.toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replaceAll(" ", "-");
+}
+
+function correspondDuree(heures, tranche) {
+  if (tranche === "moins-10") return heures < 10;
+  if (tranche === "10-20") return heures >= 10 && heures <= 20;
+  if (tranche === "20-40") return heures > 20 && heures <= 40;
+  if (tranche === "plus-40") return heures > 40;
+  return true; // "toutes"
+}
+
+function itemCorrespondAuxCriteres(jeu) {
+  const okTexte = jeu.titre.toLowerCase().includes(criteres.texte);
+  const okPlateforme = criteres.plateformes.length === 0 || criteres.plateformes.includes(versSlug(jeu.plateforme));
+  const okStatut = criteres.statut === "tous" || versSlug(jeu.statut) === criteres.statut;
+  const okGenre = criteres.genre === "tous" || versSlug(jeu.genre) === criteres.genre;
+  const okDuree = correspondDuree(jeu.dureeEstimee, criteres.duree);
+
+  return okTexte && okPlateforme && okStatut && okGenre && okDuree;
+}
+
+// "28-11-2025" → nombre comparable 20251128
+function dateEnNombre(date) {
+  const morceaux = date.split("-");
+  return Number(morceaux[2] + morceaux[1] + morceaux[0]);
+}
+
+// Trie une copie (slice) : le tableau d'origine ne bouge jamais
+function trierJeux(liste) {
+  const copie = liste.slice();
+  if (criteres.tri === "courts") {
+    copie.sort(function (a, b) { return a.dureeEstimee - b.dureeEstimee; });
+  } else if (criteres.tri === "longs") {
+    copie.sort(function (a, b) { return b.dureeEstimee - a.dureeEstimee; });
+  } else {
+    copie.sort(function (a, b) { return dateEnNombre(b.dateAjout) - dateEnNombre(a.dateAjout); });
+  }
+  return copie;
+}
+
+function appliquerFiltres(liste) {
+  return trierJeux(liste.filter(itemCorrespondAuxCriteres));
+}
+
+// Les vraies images de jaquettes (img/xxx.webp) n'existent pas encore.
+// Passe à true quand le dossier img/ est rempli : les images remplaceront les icônes.
+const IMAGES_PRETES = false;
+
+// Icônes pixel 12 × 12 par genre ("#" = pixel plein), dessinées en SVG
+const iconesGenre = {
+  action: [
+    "..........##",
+    ".........###",
+    "........###.",
+    ".......###..",
+    "......###...",
+    ".#...###....",
+    ".##.###.....",
+    "..####......",
+    "...##.......",
+    "..####......",
+    ".##..##.....",
+    "##.........."
+  ],
+  aventure: [
+    "......#.....",
+    "......###...",
+    "......#.....",
+    "......#.....",
+    ".....###....",
+    "....#####...",
+    "...###.###..",
+    "..###...###.",
+    ".###.....###",
+    "###.......##",
+    "............",
+    "############"
+  ],
+  rpg: [
+    "############",
+    "#....##....#",
+    "#....##....#",
+    "#.########.#",
+    "#.########.#",
+    "#....##....#",
+    ".#...##...#.",
+    ".#...##...#.",
+    "..#..##..#..",
+    "...#.##.#...",
+    "....#..#....",
+    ".....##....."
+  ],
+  puzzle: [
+    "...##.......",
+    "...##.......",
+    "............",
+    "##.##.##....",
+    "##.##.##....",
+    "............",
+    "......##.##.",
+    "......##.##.",
+    "............",
+    "......##.##.",
+    "......##.##.",
+    "............"
+  ],
+  gestion: [
+    "..........##",
+    "..........##",
+    ".......##.##",
+    ".......##.##",
+    "....##.##.##",
+    "....##.##.##",
+    ".##.##.##.##",
+    ".##.##.##.##",
+    ".##.##.##.##",
+    "............",
+    "############",
+    "............"
+  ]
+};
+
+function iconeGenre(genre) {
+  const grille = iconesGenre[genre.toLowerCase()];
+  if (!grille) return "";
+  let pixels = "";
+  grille.forEach(function (ligne, y) {
+    ligne.split("").forEach(function (caractere, x) {
+      if (caractere === "#") {
+        pixels += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+      }
+    });
+  });
+  return `<svg class="jaquette__icone" viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges">${pixels}</svg>`;
+}
+
+// Même jeu = même couleur, quel que soit le filtre (calculée à partir de l'id)
+function numeroStable(texte) {
+  let somme = 0;
+  for (let i = 0; i < texte.length; i++) {
+    somme += texte.charCodeAt(i) * (i + 1);
+  }
+  return somme;
+}
+
 // La pile complète en mémoire : on filtre une copie, jamais l'original
 let tousLesJeux = [];
 
@@ -46,16 +228,19 @@ function afficherJeux(liste) {
   }
 
   conteneur.innerHTML = liste.map(function (item, index) {
-    const couleur = couleurs[index % couleurs.length];
-    const motif = motifs[index % motifs.length];
+    const numero = numeroStable(String(item.id));
+    const couleur = couleurs[numero % couleurs.length];
+    const motif = motifs[numero % motifs.length];
     const titre = echapper(item.titre);
     const statutAffiche = item.statut.charAt(0).toUpperCase() + item.statut.slice(1);
 
     return `
       <article class="carte" style="--i: ${Math.min(index, 8)}">
         <div class="jaquette jaquette--${couleur} ${motif}" role="img" aria-label="Jaquette de ${titre}">
+          ${IMAGES_PRETES && item.jaquette
+            ? `<img class="jaquette__image" src="../${encodeURI(item.jaquette)}" alt="" loading="lazy">`
+            : iconeGenre(item.genre)}
           <span class="jaquette__plateforme">${echapper(item.plateforme)}</span>
-          <span class="jaquette__titre">${titre}</span>
         </div>
         <div class="carte__corps">
           <h3 class="carte__titre"><a class="carte__lien" href="fiche.html?id=${encodeURIComponent(item.id)}">${titre}</a></h3>
